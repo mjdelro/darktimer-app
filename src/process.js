@@ -70,6 +70,7 @@ export const FIXER_OPTIONS = [
   { id: "ilford-rapid", label: "Ilford Rapid Fixer (1+4 · 3:00)", seconds: 180, agitation: "ilford", note: "Rapid ammonium thiosulfate fixer. Invert 4 times per minute." },
   { id: "kodak-rapid", label: "Kodak Rapid Fixer (1+3 · 4:00)", seconds: 240, agitation: "kodak", note: "Agitate 30s initially, then 5s every 30 seconds." },
   { id: "tf4", label: "TF-4 Alkaline Archival Fixer (1+3 · 4:00)", seconds: 240, agitation: "standard", note: "Use a water rinse instead of acid stop. Some films require a longer fixing time; check the current TF-4 label and run a clearing test." },
+  { id: "tf5", label: "TF-5 Archival Fixer (1+3 · 4:00)", seconds: 240, agitation: "standard", note: "Near-neutral rapid fixer; water rinse or acid stop may be used, and hypo-clear is not necessary. Fix 3–4 min for standard films or 6 min for T-Max; check the current TF-5 label and run a clearing test." },
   { id: "kodak-powder", label: "Kodak Fixer Powder (Stock · 8:00)", seconds: 480, agitation: "kodak", note: "Conventional sodium thiosulfate fixer. Agitate 5s every 30 seconds." },
   { id: "custom", label: "Custom Fixer (set time)", seconds: 300, agitation: "standard", note: "Use the time and agitation instructions for your fixer." }
 ];

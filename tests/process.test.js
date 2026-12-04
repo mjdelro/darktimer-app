@@ -40,6 +40,7 @@ assert.equal(dilutionMixFor({ developer: "Example", dilution: "1+1+250" }), null
 assert.equal(AGITATION_PRESETS.rodinal.initialSeconds, 10);
 assert.equal(AGITATION_PRESETS.rodinal.intervalSeconds, 60);
 assert.equal(STOP_BATH_OPTIONS.find((option) => option.id === "ilfostop").seconds, 10);
+assert.equal(FIXER_OPTIONS.find((option) => option.id === "tf5").seconds, 240);
 assert.equal(HYPO_CLEAR_OPTIONS.find((option) => option.id === "ilford-washaid").seconds, 150);
 assert.ok(WASH_OPTIONS.every((option) => option.photoFloSeconds === 30));
 assert.equal(STOP_BATH_OPTIONS.filter((option) => option.id === "custom").length, 1);
@@ -118,6 +119,24 @@ const minimalChain = buildProcessSteps({
 assert.deepEqual(minimalChain.map((step) => step.id), ["develop", "fixer", "wash", "photo-flo"]);
 assert.deepEqual(minimalChain.map((step) => step.stage), ["01", "02", "03", "04"]);
 assert.equal(minimalChain.at(-1).seconds, 30);
+
+const tf5Chain = buildProcessSteps({
+  presoakEnabled: false,
+  filmName: "Kodak T-MAX 400",
+  developerName: "Kodak D-76",
+  dilution: "Stock",
+  devSeconds: 450,
+  stopBathId: "water",
+  fixerId: "tf5",
+  hypoClearId: "none",
+  washId: "running-5"
+});
+
+const tf5Step = tf5Chain.find((step) => step.id === "fixer");
+assert.equal(tf5Step.subtitle, "TF-5 Archival Fixer");
+assert.equal(tf5Step.seconds, 240);
+assert.equal(tf5Step.agitation, "standard");
+assert.match(tf5Step.pourPrompt, /TF-5/);
 
 assert.deepEqual(agitationMarkersFor(300, "standard").map((marker) => marker.atSeconds), [0, 60, 120, 180, 240]);
 assert.deepEqual(agitationMarkersFor(1800, "stand").map((marker) => marker.atSeconds), [0]);

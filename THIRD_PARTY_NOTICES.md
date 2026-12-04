@@ -16,7 +16,7 @@ and upstream repositories. They are not relicensed by this project.
 ## Names and marks
 
 Kodak, T-MAX, TRI-X, D-76, XTOL, HC-110, Photo-Flo, Ilford, FP4 Plus,
-ILFOSTOP, ID-11, ILFOTEC, Rodinal, Adonal, TF-4, and other product names may be
+ILFOSTOP, ID-11, ILFOTEC, Rodinal, Adonal, TF-4, TF-5, and other product names may be
 trademarks of their respective owners. They are used only to identify compatible
 film and chemistry. No affiliation, sponsorship, or endorsement is claimed.
 

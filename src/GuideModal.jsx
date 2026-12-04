@@ -112,7 +112,7 @@ export default function GuideModal(props) {
             <p>Stop bath immediately halts development by neutralizing alkaline developer carried over on the film, and extends the life of acid fixers.</p>
             <ul class="crt-list">
               <li><strong>Acid indicator stop</strong> : Ilfostop is listed at 10 seconds here; Kodak Indicator Stop Bath is listed at 30 seconds. Use the current label for your product.</li>
-              <li><strong>Water rinse</strong> : Two 30-second fills with tempered water. Recommended when using alkaline fixers like <strong>TF-4</strong> or staining developers.</li>
+              <li><strong>Water rinse</strong> : Two 30-second fills with tempered water. Recommended when using alkaline or near-neutral fixers like <strong>TF-4</strong>, <strong>TF-5</strong>, or staining developers.</li>
             </ul>
             <div class="crt-examples">
               <p class="crt-examples-label">Official references</p>
@@ -134,6 +134,7 @@ export default function GuideModal(props) {
               <p><a href="https://www.ilfordphoto.com/rapid-fixer/" target="_blank" rel="noreferrer">Ilford Rapid Fixer Product &amp; Technical Information</a></p>
               <p><a href="https://business.kodakmoments.com/sites/default/files/wysiwyg/pro/chemistry/e103cf.pdf" target="_blank" rel="noreferrer">Kodak Fixer and Rapid Fixer Reference (E-103CF)</a></p>
               <p><a href="https://www.freestylephoto.com/static/pdf/pages/product_pdfs/formulary/FormularyTF4Fixer03-0141-1.pdf" target="_blank" rel="noreferrer">Photographers' Formulary TF-4 instructions</a></p>
+              <p><a href="https://stores.photoformulary.com/tf-5-archival-fix/" target="_blank" rel="noreferrer">Photographers' Formulary TF-5 Archival Fixer</a> (<a href="https://stores.photoformulary.com/content/03-0200.pdf" target="_blank" rel="noreferrer">instructions PDF</a>)</p>
             </div>
           </Show>
 
@@ -141,7 +142,7 @@ export default function GuideModal(props) {
             <p>Hypo-clearing agents (wash aids) neutralize residual thiosulfate from acid fixers so it rinses out of the film emulsion much faster with less water.</p>
             <ul class="crt-list">
               <li><strong>When to use it</strong> : After acid fixers (Ilford Rapid, Kodak Rapid, Kodak Powder) to cut archival wash times from 15–30 minutes down to ~5 minutes.</li>
-              <li><strong>When to skip it</strong> : Optional for 35mm/120 film if you use the Ilford 5-10-20 archival wash method, and <strong>not needed</strong> with alkaline fixers like TF-4.</li>
+              <li><strong>When to skip it</strong> : Optional for 35mm/120 film if you use the Ilford 5-10-20 archival wash method, and <strong>not needed</strong> with alkaline or near-neutral archival fixers like TF-4 and TF-5.</li>
             </ul>
             <div class="crt-examples">
               <p class="crt-examples-label">Official references</p>
