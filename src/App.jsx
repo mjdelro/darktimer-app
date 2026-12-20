@@ -129,6 +129,7 @@ export default function App() {
   const [activeHint, setActiveHint] = createSignal(null);
   const [announcement, setAnnouncement] = createSignal("");
 
+  const [catalogLoading, setCatalogLoading] = createSignal(true);
   const [catalogError, setCatalogError] = createSignal("");
   const [films, setFilms] = createSignal(buildFilmList([]));
   const [customByFilm, setCustomByFilm] = createSignal(new Map());
@@ -224,6 +225,8 @@ export default function App() {
       setFilms(buildFilmList(filmEntries));
     } catch (err) {
       setCatalogError(err instanceof Error ? err.message : "The recipe catalog could not be loaded.");
+    } finally {
+      setCatalogLoading(false);
     }
   });
 
@@ -466,7 +469,12 @@ export default function App() {
     const step = currentStep();
     if (!step) return { phase: "rest", kicker: "", title: "", detail: "" };
     if (waitingForPour()) {
-      return { phase: "rest", kicker: `Stage ${step.stage} ready · ${formatTime(step.seconds)}`, title: `Pour in ${step.name}`, detail: step.pourPrompt };
+      return {
+        phase: "rest",
+        kicker: `Stage ${step.stage} ready · ${formatTime(step.seconds)}`,
+        title: `Pour in ${step.name}`,
+        detail: `${step.pourPrompt} Press Play (or Space) when the tank is full.`
+      };
     }
     return instructionFor(elapsedSeconds(), step.agitation);
   });
@@ -633,7 +641,7 @@ export default function App() {
             <section class="setup-screen">
               <div class="setup-copy">
                 <h1 class="setup-title">B&amp;W Film Timer</h1>
-                <p>Dilution math, audio cues, and chained agitation prompts from presoak through Photo-Flo.</p>
+                <p>Pick your film, developer, and tank size. darkTimer calculates mixing volumes and runs a timed checklist from first pour to hang-dry.</p>
                 <details class="data-note">
                   <summary>About these times &amp; sources</summary>
                   <p>Verified times come from manufacturer publications and clearly labeled community reports. Always confirm with the linked source and chemistry label.</p>
@@ -718,6 +726,9 @@ export default function App() {
                       onClear={() => selectFilm("")}
                     />
                   </div>
+                  <Show when={catalogLoading()}>
+                    <p class="catalog-status" role="status">Loading verified recipes in the background. You can pick any film right away.</p>
+                  </Show>
                   <Show when={catalogError()}>
                     <p class="catalog-error" role="alert">Could not load verified recipes. Custom Recipe still works. {catalogError()} <button type="button" onClick={() => location.reload()}>Reload</button></p>
                   </Show>
@@ -794,8 +805,9 @@ export default function App() {
 
                     <Show when={isCustomRecipe()}>
                       <div class="sub-field">
-                        <label for="customEi">Exposure index *</label>
+                        <label for="customEi">Film speed (EI) *</label>
                         <input id="customEi" type="number" min="1" step="1" required value={customEi()} onInput={(e) => setCustomEi(e.currentTarget.value)} />
+                        <p class="sub-field-hint">Use box speed if you shot normally.</p>
                       </div>
                       <div class="sub-field">
                         <label for="customFormat">Film format *</label>
@@ -886,7 +898,7 @@ export default function App() {
 
                 <Show when={customTimeError()}><p class="custom-time-summary" role="alert">{customTimeError()}</p></Show>
                 <button ref={startButtonRef} class="primary-button" type="submit" disabled={!canStart() || processType() === "c41"}>
-                  Start Development Process
+                  Start Development Timer
                 </button>
                 <Show when={processType() === "c41"}>
                   <div class="c41-tape-overlay" role="status" aria-live="polite">

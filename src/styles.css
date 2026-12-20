@@ -24,7 +24,8 @@ html, body {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
-a, button, summary, select { cursor: pointer; }
+a, button, summary, select, label[for], .submit-cert, [role="switch"] { cursor: pointer; }
+button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 input[type="number"], .process-panel input[type="text"] { cursor: text; }
 a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, .instruction-panel h1:focus-visible {
   outline: 3px solid var(--focus);
@@ -107,6 +108,12 @@ select:hover:not(:disabled), input[type="number"]:hover, .process-panel input[ty
 .data-note li { min-height: 36px; display: flex; align-items: center; }
 .data-note a, .mix-ref-link, .crt-dialog-body a { color: var(--amber); text-underline-offset: 3px; }
 
+.catalog-status {
+  margin: 8px 0 0; color: var(--muted); font: 400 0.78rem/1.4 var(--mono);
+}
+.sub-field-hint {
+  margin: 0; color: var(--muted); font-size: 0.74rem; line-height: 1.35;
+}
 .safety-callout, .catalog-error {
   margin: 10px 0 0; padding: 9px 12px; border-left: 3px solid var(--amber);
   color: var(--paper); background: rgb(255 176 0 / 8%); font-size: 0.84rem; line-height: 1.45;
@@ -481,4 +488,9 @@ select:hover:not(:disabled), input[type="number"]:hover, .process-panel input[ty
   .instruction-panel h1 { font-size: 1.12rem; }
   .vcr-deck { padding: 8px; gap: 6px; }
   .vcr-key { min-height: 54px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tank-stage.is-agitating img { animation: none; }
+  .vfd-progress-fill, .vcr-switch, .vcr-switch-thumb, .primary-button, .vcr-key { transition: none; }
 }

@@ -5,7 +5,7 @@ export const AGITATION_PRESETS = {
     intervalSeconds: 60,
     agitateSeconds: 10,
     initialTitle: "Invert or agitate continuously",
-    initialDetail: "Keep a steady rhythm for the full minute."
+    initialDetail: "Tip the tank upside down and back smoothly, then tap the base once to clear bubbles."
   },
   ilford: {
     label: "Ilford (10s / min)",
@@ -13,7 +13,7 @@ export const AGITATION_PRESETS = {
     intervalSeconds: 60,
     agitateSeconds: 10,
     initialTitle: "Invert 4 times (first 10s)",
-    initialDetail: "Invert smoothly 4 times, then let the tank rest."
+    initialDetail: "Invert smoothly 4 times, tap the base once, then set the tank down."
   },
   kodak: {
     label: "Kodak (30s + 5s / 30s)",
@@ -21,7 +21,7 @@ export const AGITATION_PRESETS = {
     intervalSeconds: 30,
     agitateSeconds: 5,
     initialTitle: "Agitate first 30 seconds",
-    initialDetail: "Keep a steady inversion rhythm for 30 seconds."
+    initialDetail: "Keep a steady inversion rhythm for 30 seconds, then tap the base once."
   },
   rodinal: {
     label: "Rodinal (10s / min)",
@@ -29,7 +29,7 @@ export const AGITATION_PRESETS = {
     intervalSeconds: 60,
     agitateSeconds: 10,
     initialTitle: "Agitate for the first 10 seconds",
-    initialDetail: "Agitate for 10 seconds, then let the tank rest for 50 seconds."
+    initialDetail: "Invert gently for 10 seconds, then let the tank rest for 50 seconds."
   },
   stand: {
     label: "Stand (60s initial only)",
@@ -37,7 +37,7 @@ export const AGITATION_PRESETS = {
     intervalSeconds: 0,
     agitateSeconds: 0,
     initialTitle: "Invert or agitate continuously",
-    initialDetail: "Agitate for the first minute, then let stand undisturbed."
+    initialDetail: "Agitate for the first minute, tap the base once, then leave the tank undisturbed."
   },
   continuous: {
     label: "Continuous gentle agitation",
@@ -45,7 +45,7 @@ export const AGITATION_PRESETS = {
     intervalSeconds: 0,
     agitateSeconds: 0,
     initialTitle: "Agitate gently and continuously",
-    initialDetail: "Keep the solution moving smoothly until the step finishes."
+    initialDetail: "Keep the solution moving smoothly until this step finishes."
   },
   soak: {
     label: "Gentle soak (no vigorous agitation)",
@@ -53,7 +53,7 @@ export const AGITATION_PRESETS = {
     intervalSeconds: 0,
     agitateSeconds: 0,
     initialTitle: "Swirl gently for 10 seconds",
-    initialDetail: "Avoid vigorous agitation so wetting agent does not foam."
+    initialDetail: "Do not shake hard; wetting agent foams easily and can leave marks."
   }
 };
 
@@ -229,7 +229,7 @@ export function buildProcessSteps({
     subtitle: `${filmName || "Film"} · ${developerName || "Developer"} ${dilution || ""}`.trim(),
     seconds: Math.max(1, devSeconds),
     agitation: devAgitation,
-    pourPrompt: "Pour in prepared developer, start the timer, and tap the tank to dislodge air bubbles."
+    pourPrompt: "Pour in prepared developer, tap the tank base firmly once or twice to dislodge air bubbles, and press Play to start."
   });
 
   const stopOpt = STOP_BATH_OPTIONS.find((o) => o.id === stopBathId);
@@ -263,7 +263,7 @@ export function buildProcessSteps({
       subtitle: "Kodak Photo-Flo 200 (1+200)",
       seconds: effPhotoFlo,
       agitation: "soak",
-      pourPrompt: "Add distilled water and Photo-Flo, swirl gently for 10 seconds, let soak, then hang negatives to dry."
+      pourPrompt: "Add distilled water and Photo-Flo, swirl gently for 10 seconds, let soak, then hang negatives to dry in a dust-free spot."
     });
   }
 

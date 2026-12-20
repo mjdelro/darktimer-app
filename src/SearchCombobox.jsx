@@ -251,8 +251,8 @@ export default function SearchCombobox(props) {
               <li class="combobox-more" role="presentation">
                 <span>
                   {query().trim()
-                    ? `Showing ${MAX_VISIBLE} of ${filtered().length} — type to filter`
-                    : `Top ${MAX_VISIBLE} — type to search all ${filtered().length}`}
+                    ? `Showing ${MAX_VISIBLE} of ${filtered().length}. Keep typing to narrow the list.`
+                    : `Showing ${MAX_VISIBLE} common options. Type to search all ${filtered().length}.`}
                 </span>
                 <button type="button" class="combobox-show-all" tabIndex="-1" onMouseDown={(e) => e.preventDefault()} onClick={() => setShowAll(true)}>
                   Show all
