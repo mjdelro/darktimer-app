@@ -101,111 +101,83 @@ export const NAMED_DILUTION_MIXES = {
 };
 
 export function formatTime(totalSeconds) {
-  const safeSeconds = Math.max(0, Math.ceil(totalSeconds));
-  const minutes = Math.floor(safeSeconds / 60);
-  const seconds = safeSeconds % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.ceil(totalSeconds)) : 0;
+  return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
 }
 
-export function formatVolume(volume) {
-  return Math.abs(volume - Math.round(volume)) < 0.05 ? String(Math.round(volume)) : volume.toFixed(1);
-}
+export const formatVolume = (volume) =>
+  Math.abs(volume - Math.round(volume)) < 0.05 ? String(Math.round(volume)) : volume.toFixed(1);
 
 export function temperatureFromCelsius(value, unit) {
-  const celsius = Number(value);
-  if (!Number.isFinite(celsius)) return null;
-  return unit === "fahrenheit" ? (celsius * 9) / 5 + 32 : celsius;
+  const c = Number(value);
+  return Number.isFinite(c) ? (unit === "fahrenheit" ? (c * 9) / 5 + 32 : c) : null;
 }
 
 export function temperatureToCelsius(value, unit) {
-  const temperature = Number(value);
-  if (!Number.isFinite(temperature)) return null;
-  return unit === "fahrenheit" ? ((temperature - 32) * 5) / 9 : temperature;
+  const t = Number(value);
+  return Number.isFinite(t) ? (unit === "fahrenheit" ? ((t - 32) * 5) / 9 : t) : null;
 }
 
 export function calculateMix(capacity, developerParts, waterParts) {
-  const totalParts = developerParts + waterParts;
-  const developerVolume = capacity * developerParts / totalParts;
-  return {
-    developerVolume,
-    waterVolume: capacity - developerVolume
-  };
+  const developerVolume = (capacity * developerParts) / (developerParts + waterParts);
+  return { developerVolume, waterVolume: capacity - developerVolume };
 }
 
 export function dilutionMixFor(recipe) {
-  if (!recipe || !recipe.dilution) return null;
+  if (!recipe?.dilution) return null;
   if (recipe.dilution.toLowerCase() === "stock") return { stock: true };
   const named = NAMED_DILUTION_MIXES[`${recipe.developer}|${recipe.dilution}`];
   if (named) return named;
-  const exactRatio = /^\s*(\d+(?:\.\d+)?)\s*[+:]\s*(\d+(?:\.\d+)?)\s*$/;
-  const parentheticalRatio = /\(\s*(\d+(?:\.\d+)?)\s*[+:]\s*(\d+(?:\.\d+)?)\s*\)\s*$/;
-  const ratio = recipe.dilution.match(exactRatio) || recipe.dilution.match(parentheticalRatio);
-  if (!ratio) return null;
-  return {
-    developerParts: Number(ratio[1]),
-    waterParts: Number(ratio[2]),
-    displayRatio: `${ratio[1]}+${ratio[2]}`
-  };
+  const ratio = recipe.dilution.match(/^\s*(\d+(?:\.\d+)?)\s*[+:]\s*(\d+(?:\.\d+)?)\s*$/)
+    || recipe.dilution.match(/\(\s*(\d+(?:\.\d+)?)\s*[+:]\s*(\d+(?:\.\d+)?)\s*\)\s*$/);
+  return ratio
+    ? { developerParts: Number(ratio[1]), waterParts: Number(ratio[2]), displayRatio: `${ratio[1]}+${ratio[2]}` }
+    : null;
 }
 
 export function instructionFor(elapsedSeconds, presetKey = "standard") {
   const preset = AGITATION_PRESETS[presetKey] || AGITATION_PRESETS.standard;
   const elapsed = Math.max(0, Math.floor(elapsedSeconds));
   if (elapsed < preset.initialSeconds) {
-    const initialLabel = preset.initialSeconds >= 99999
-      ? "Active step"
-      : preset.initialSeconds === 60
-        ? "First minute"
-        : "Initial agitation";
-    const kicker = preset.initialSeconds >= 99999
-      ? initialLabel
-      : `${initialLabel} · ${preset.initialSeconds - elapsed}s remaining`;
+    const label = preset.initialSeconds >= 99999 ? "Active step" : preset.initialSeconds === 60 ? "First minute" : "Initial agitation";
     return {
       phase: "first-minute",
-      kicker,
+      kicker: preset.initialSeconds >= 99999 ? label : `${label} · ${preset.initialSeconds - elapsed}s remaining`,
       title: preset.initialTitle,
       detail: preset.initialDetail
     };
   }
-
   if (preset.intervalSeconds <= 0) {
+    const isSoak = presetKey === "soak";
     return {
       phase: "rest",
-      kicker: presetKey === "soak" ? "Wetting soak" : "Stand development",
-      title: presetKey === "soak" ? "Let film soak calmly" : "Let the developer work",
-      detail: presetKey === "soak"
-        ? "Keep the tank still to prevent bubbles before hanging to dry."
-        : "Keep the tank still until this step completes."
+      kicker: isSoak ? "Wetting soak" : "Stand development",
+      title: isSoak ? "Let film soak calmly" : "Let the developer work",
+      detail: isSoak ? "Keep the tank still to prevent bubbles before hanging to dry." : "Keep the tank still until this step completes."
     };
   }
-
   const secondInCycle = elapsed % preset.intervalSeconds;
   if (secondInCycle < preset.agitateSeconds) {
-    const intervalLabel = preset.intervalSeconds === 60 ? "Top of minute" : "Agitation cycle";
     return {
       phase: "agitate",
-      kicker: `${intervalLabel} · ${preset.agitateSeconds - secondInCycle}s`,
+      kicker: `${preset.intervalSeconds === 60 ? "Top of minute" : "Agitation cycle"} · ${preset.agitateSeconds - secondInCycle}s`,
       title: "Invert or agitate now",
       detail: `Continue for ${preset.agitateSeconds} seconds, then let the tank rest.`
     };
   }
-
-  const secondsUntilAgitation = preset.intervalSeconds - secondInCycle;
+  const wait = preset.intervalSeconds - secondInCycle;
   return {
     phase: "rest",
     kicker: "Rest period",
     title: "Let the chemistry work",
-    detail: `Next agitation in ${secondsUntilAgitation} ${secondsUntilAgitation === 1 ? "second" : "seconds"}.`
+    detail: `Next agitation in ${wait} ${wait === 1 ? "second" : "seconds"}.`
   };
 }
 
 export function agitationMarkersFor(durationSeconds, presetKey = "standard") {
   if (!durationSeconds || durationSeconds <= 0) return [];
   const preset = AGITATION_PRESETS[presetKey] || AGITATION_PRESETS.standard;
-  const markers = [];
-  if (preset.initialSeconds > 0) {
-    markers.push({ atSeconds: 0, pct: 0 });
-  }
+  const markers = preset.initialSeconds > 0 ? [{ atSeconds: 0, pct: 0 }] : [];
   if (preset.intervalSeconds > 0) {
     const startAt = Math.max(preset.intervalSeconds, Math.ceil(preset.initialSeconds / preset.intervalSeconds) * preset.intervalSeconds);
     for (let t = startAt; t < durationSeconds; t += preset.intervalSeconds) {
@@ -234,12 +206,13 @@ export function buildProcessSteps({
   photoFloSeconds
 }) {
   const steps = [];
+  const push = (step) => steps.push({ ...step, stage: String(steps.length + 1).padStart(2, "0") });
+  const labelName = (label) => label.replace(/^Yes · /, "").split(" (")[0];
 
   if (presoakEnabled && presoakSeconds > 0) {
     const isStand = presoakMode === "stand";
-    steps.push({
+    push({
       id: "presoak",
-      stage: "01",
       name: isStand ? "Stand Presoak" : "Presoak",
       subtitle: isStand ? "Stand tempered water soak" : "Agitated tempered water pre-wet",
       seconds: presoakSeconds,
@@ -250,9 +223,8 @@ export function buildProcessSteps({
     });
   }
 
-  steps.push({
+  push({
     id: "develop",
-    stage: "03",
     name: "Develop",
     subtitle: `${filmName || "Film"} · ${developerName || "Developer"} ${dilution || ""}`.trim(),
     seconds: Math.max(1, devSeconds),
@@ -260,85 +232,40 @@ export function buildProcessSteps({
     pourPrompt: "Pour in prepared developer, start the timer, and tap the tank to dislodge air bubbles."
   });
 
-  const stopOption = STOP_BATH_OPTIONS.find((o) => o.id === stopBathId);
-  const effectiveStopSeconds = stopOption?.id === "custom"
-    ? stopBathSeconds ?? stopOption.seconds
-    : stopOption?.seconds ?? 0;
-  if (stopOption && stopOption.id !== "none" && effectiveStopSeconds > 0) {
-    steps.push({
-      id: "stop",
-      stage: "04",
-      name: "Stop Bath",
-      subtitle: stopOption.label.split(" (")[0],
-      seconds: effectiveStopSeconds,
-      agitation: stopOption.agitation,
-      pourPrompt: stopOption.note
-    });
+  const stopOpt = STOP_BATH_OPTIONS.find((o) => o.id === stopBathId);
+  const effStop = stopOpt?.id === "custom" ? stopBathSeconds ?? stopOpt.seconds : stopOpt?.seconds ?? 0;
+  if (stopOpt && stopOpt.id !== "none" && effStop > 0) {
+    push({ id: "stop", name: "Stop Bath", subtitle: labelName(stopOpt.label), seconds: effStop, agitation: stopOpt.agitation, pourPrompt: stopOpt.note });
   }
 
-  const fixerOption = FIXER_OPTIONS.find((o) => o.id === fixerId) || FIXER_OPTIONS[0];
-  const effectiveFixerSeconds = fixerOption.id === "custom"
-    ? fixerSeconds ?? fixerOption.seconds
-    : fixerOption.seconds;
-  if (effectiveFixerSeconds > 0) {
-    steps.push({
-      id: "fixer",
-      stage: "05",
-      name: "Fixer",
-      subtitle: fixerOption.label.split(" (")[0],
-      seconds: effectiveFixerSeconds,
-      agitation: fixerOption.agitation,
-      pourPrompt: fixerOption.note
-    });
+  const fixOpt = FIXER_OPTIONS.find((o) => o.id === fixerId) || FIXER_OPTIONS[0];
+  const effFix = fixOpt.id === "custom" ? fixerSeconds ?? fixOpt.seconds : fixOpt.seconds;
+  if (effFix > 0) {
+    push({ id: "fixer", name: "Fixer", subtitle: labelName(fixOpt.label), seconds: effFix, agitation: fixOpt.agitation, pourPrompt: fixOpt.note });
   }
 
-  const hypoOption = HYPO_CLEAR_OPTIONS.find((o) => o.id === hypoClearId);
-  const effectiveHypoSeconds = hypoOption?.seconds ?? 0;
-  if (hypoOption && hypoOption.id !== "none" && effectiveHypoSeconds > 0) {
-    steps.push({
-      id: "hypo-clear",
-      stage: "06",
-      name: "Hypo-Clear",
-      subtitle: hypoOption.label.replace(/^Yes · /, "").split(" (")[0],
-      seconds: effectiveHypoSeconds,
-      agitation: hypoOption.agitation,
-      pourPrompt: hypoOption.note
-    });
+  const hypoOpt = HYPO_CLEAR_OPTIONS.find((o) => o.id === hypoClearId);
+  if (hypoOpt && hypoOpt.id !== "none" && hypoOpt.seconds > 0) {
+    push({ id: "hypo-clear", name: "Hypo-Clear", subtitle: labelName(hypoOpt.label), seconds: hypoOpt.seconds, agitation: hypoOpt.agitation, pourPrompt: hypoOpt.note });
   }
 
-  const washOption = WASH_OPTIONS.find((o) => o.id === washId) || WASH_OPTIONS[0];
-  const effectiveWashSeconds = washOption.id === "custom"
-    ? washSeconds ?? washOption.washSeconds
-    : washOption.washSeconds;
-  if (effectiveWashSeconds > 0) {
-    steps.push({
-      id: "wash",
-      stage: "07",
-      name: "Wash",
-      subtitle: washOption.label.split(" (")[0],
-      seconds: effectiveWashSeconds,
-      agitation: "standard",
-      pourPrompt: washOption.note
-    });
+  const washOpt = WASH_OPTIONS.find((o) => o.id === washId) || WASH_OPTIONS[0];
+  const effWash = washOpt.id === "custom" ? washSeconds ?? washOpt.washSeconds : washOpt.washSeconds;
+  if (effWash > 0) {
+    push({ id: "wash", name: "Wash", subtitle: labelName(washOpt.label), seconds: effWash, agitation: "standard", pourPrompt: washOpt.note });
   }
 
-  const effectivePhotoFloSeconds = washOption.id === "custom"
-    ? photoFloSeconds ?? washOption.photoFloSeconds
-    : washOption.photoFloSeconds ?? 30;
-  if (effectivePhotoFloSeconds > 0) {
-    steps.push({
+  const effPhotoFlo = washOpt.id === "custom" ? photoFloSeconds ?? washOpt.photoFloSeconds : washOpt.photoFloSeconds ?? 30;
+  if (effPhotoFlo > 0) {
+    push({
       id: "photo-flo",
-      stage: "07",
       name: "Photo-Flo Rinse",
       subtitle: "Kodak Photo-Flo 200 (1+200)",
-      seconds: effectivePhotoFloSeconds,
+      seconds: effPhotoFlo,
       agitation: "soak",
       pourPrompt: "Add distilled water and Photo-Flo, swirl gently for 10 seconds, let soak, then hang negatives to dry."
     });
   }
 
-  return steps.map((step, index) => ({
-    ...step,
-    stage: String(index + 1).padStart(2, "0")
-  }));
+  return steps;
 }

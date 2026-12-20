@@ -1,8 +1,6 @@
 import { BW_FILMS } from "./data/films.js";
 import { BW_DEVELOPERS } from "./data/developers.js";
 
-const CATALOG_URL = "./data/recipes.json";
-
 const FILM_NAME_ALIASES = {
   "fuji neopan 100ss": "fuji neopan ss",
   "kentmere 100": "kentmere pan 100",
@@ -48,7 +46,6 @@ export function normalizeFilmName(name) {
     .replace(/\+/g, " plus ")
     .replace(/\bfujifilm\b/g, "fuji")
     .replace(/\bt[\s-]*max\b/g, "tmax")
-    .replace(/\borta\s*50\b/g, "orta 50")
     .replace(/^film\s+ferrania\b/, "ferrania")
     .replace(/\b(professional|pro)\b/g, "")
     .replace(/[^a-z0-9]+/g, " ")
@@ -67,21 +64,24 @@ export function normalizeDeveloperName(name) {
 }
 
 export async function loadCustomCatalog() {
-  const response = await fetch(CATALOG_URL, { headers: { Accept: "application/json" } });
+  const response = await fetch("./data/recipes.json", { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error(`Catalog request failed with HTTP ${response.status}`);
-
   const data = await response.json();
   if (!Array.isArray(data.recipes)) throw new Error("Recipe catalog is malformed");
 
-  const sources = new Map((data.sources || []).map((source) => [source.id, source]));
+  const sources = new Map((data.sources || []).map((s) => [s.id, s]));
   const byFilm = new Map();
   const filmEntries = [];
 
   data.recipes.forEach((recipe, index) => {
     const source = sources.get(recipe.sourceId);
     if (!source) throw new Error(`Recipe ${index + 1} refers to an unknown source`);
-
-    const normalizedRecipe = {
+    const normalizedFilm = normalizeFilmName(recipe.film);
+    if (!byFilm.has(normalizedFilm)) {
+      byFilm.set(normalizedFilm, []);
+      filmEntries.push({ normalized: normalizedFilm, key: `film:${normalizedFilm}`, fullName: recipe.film, hasVerifiedRecipes: true });
+    }
+    byFilm.get(normalizedFilm).push({
       ...recipe,
       id: `verified-${index}`,
       normalizedDeveloper: normalizeDeveloperName(recipe.developer),
@@ -92,137 +92,47 @@ export async function loadCustomCatalog() {
       sourceUrl: source.url,
       retrievedAt: source.retrievedAt,
       isCustom: false
-    };
-    const normalizedFilm = normalizeFilmName(recipe.film);
-
-    if (!byFilm.has(normalizedFilm)) {
-      byFilm.set(normalizedFilm, []);
-      filmEntries.push({
-        normalized: normalizedFilm,
-        key: `film:${normalizedFilm}`,
-        fullName: recipe.film,
-        hasVerifiedRecipes: true
-      });
-    }
-    byFilm.get(normalizedFilm).push(normalizedRecipe);
+    });
   });
 
   return { byFilm, filmEntries };
 }
 
 export const POPULAR_FILM_NAMES = [
-  "Ilford HP5+",
-  "Kodak Tri-X 400",
-  "Ilford FP4+",
-  "Kodak TMax 400",
-  "Kodak TMax 100",
-  "Ilford Delta 400 Pro",
-  "Ilford Delta 100 Pro",
-  "Ilford Delta 3200 Pro",
-  "Ilford Pan F+",
-  "Ilford XP2 Super",
-  "Ilford Ortho Plus",
-  "Ilford SFX 200",
-  "Kentmere 400",
-  "Kentmere 100",
-  "Kentmere 200",
-  "Kodak TMax P3200",
-  "Fuji Neopan 100 Acros II",
-  "Fomapan 400",
-  "Fomapan 200",
-  "Fomapan 100",
-  "Foma Ortho 400",
-  "Foma Retropan 320",
-  "CineStill BwXX",
-  "Eastman Double-X (5222)",
-  "Rollei RPX 400",
-  "Rollei RPX 100",
-  "Rollei RPX 25",
-  "Rollei Retro 400S",
-  "Rollei Retro 80S",
-  "Rollei Superpan 200",
-  "Rollei Infrared IR400",
-  "Rollei Ortho 25 Plus",
-  "AgfaPhoto APX 400",
-  "AgfaPhoto APX 100",
-  "Adox CHS 100 II",
-  "Adox CMS 20 II",
-  "Adox HR-50",
-  "Arista EDU Ultra 400",
-  "Arista EDU Ultra 100",
-  "Ferrania P30"
+  "Ilford HP5+", "Kodak Tri-X 400", "Ilford FP4+", "Kodak TMax 400", "Kodak TMax 100",
+  "Ilford Delta 400 Pro", "Ilford Delta 100 Pro", "Ilford Delta 3200 Pro", "Ilford Pan F+", "Ilford XP2 Super",
+  "Ilford Ortho Plus", "Ilford SFX 200", "Kentmere 400", "Kentmere 100", "Kentmere 200",
+  "Kodak TMax P3200", "Fuji Neopan 100 Acros II", "Fomapan 400", "Fomapan 200", "Fomapan 100",
+  "Foma Ortho 400", "Foma Retropan 320", "CineStill BwXX", "Eastman Double-X (5222)", "Rollei RPX 400",
+  "Rollei RPX 100", "Rollei RPX 25", "Rollei Retro 400S", "Rollei Retro 80S", "Rollei Superpan 200",
+  "Rollei Infrared IR400", "Rollei Ortho 25 Plus", "AgfaPhoto APX 400", "AgfaPhoto APX 100", "Adox CHS 100 II",
+  "Adox CMS 20 II", "Adox HR-50", "Arista EDU Ultra 400", "Arista EDU Ultra 100", "Ferrania P30"
 ];
 
 export const POPULAR_DEVELOPER_NAMES = [
-  "D-76",
-  "HC-110",
-  "Rodinal",
-  "Xtol",
-  "ID-11",
-  "Ilfotec DD-X",
-  "Ilfotec HC",
-  "Ilfotec LC29",
-  "Ilfosol 3",
-  "Microphen",
-  "Perceptol",
-  "TMax Dev",
-  "TMax RS",
-  "XT-3",
-  "Adox FX-39 II",
-  "Adox D-76",
-  "Adox Adonal",
-  "Atomal 49",
-  "Adox HR-DEV",
-  "Adotech IV",
-  "Cinestill Df96 Monobath",
-  "D-96",
-  "Diafine",
-  "Pyrocat-HD",
-  "510-Pyro",
-  "PMK",
-  "Caffenol C",
-  "Caffenol C-M",
-  "Fomadon R09",
-  "Fomadon Excel",
-  "Fomadon LQN",
-  "Bellini Euro HC",
-  "Bellini Hydrofen",
-  "Black/White & Green",
-  "Eco Pro",
-  "LegacyPro L-110",
-  "Acufine",
-  "D-23",
-  "Dektol",
-  "Sprint Standard"
+  "D-76", "HC-110", "Rodinal", "Xtol", "ID-11", "Ilfotec DD-X", "Ilfotec HC", "Ilfotec LC29", "Ilfosol 3", "Microphen",
+  "Perceptol", "TMax Dev", "TMax RS", "XT-3", "Adox FX-39 II", "Adox D-76", "Adox Adonal", "Atomal 49", "Adox HR-DEV", "Adotech IV",
+  "Cinestill Df96 Monobath", "D-96", "Diafine", "Pyrocat-HD", "510-Pyro", "PMK", "Caffenol C", "Caffenol C-M", "Fomadon R09", "Fomadon Excel",
+  "Fomadon LQN", "Bellini Euro HC", "Bellini Hydrofen", "Black/White & Green", "Eco Pro", "LegacyPro L-110", "Acufine", "D-23", "Dektol", "Sprint Standard"
 ];
 
-const POPULAR_FILM_RANK = new Map(
-  POPULAR_FILM_NAMES.map((name, index) => [normalizeFilmName(name), index])
-);
-
-const POPULAR_DEVELOPER_RANK = new Map(
-  POPULAR_DEVELOPER_NAMES.map((name, index) => [normalizeDeveloperName(name), index])
-);
+const POPULAR_FILM_RANK = new Map(POPULAR_FILM_NAMES.map((name, i) => [normalizeFilmName(name), i]));
+const POPULAR_DEVELOPER_RANK = new Map(POPULAR_DEVELOPER_NAMES.map((name, i) => [normalizeDeveloperName(name), i]));
 
 export function buildFilmList(filmEntries = []) {
   const byNormalized = new Map();
-  const curatedIsoByNormalized = new Map();
-
-  for (const [filmName, defaultIso] of BW_FILMS) {
-    curatedIsoByNormalized.set(normalizeFilmName(filmName), defaultIso);
-  }
+  const isoByNormalized = new Map(BW_FILMS.map(([name, iso]) => [normalizeFilmName(name), iso]));
 
   for (const entry of filmEntries) {
     byNormalized.set(entry.normalized, {
       key: entry.key || `film:${entry.normalized}`,
       normalized: entry.normalized,
       fullName: entry.fullName,
-      defaultIso: curatedIsoByNormalized.get(entry.normalized) ?? 400,
+      defaultIso: isoByNormalized.get(entry.normalized) ?? 400,
       hasVerifiedRecipes: true,
       popularRank: POPULAR_FILM_RANK.get(entry.normalized) ?? Infinity
     });
   }
-
   for (const [filmName, defaultIso] of BW_FILMS) {
     const normalized = normalizeFilmName(filmName);
     if (!byNormalized.has(normalized)) {
@@ -236,47 +146,30 @@ export function buildFilmList(filmEntries = []) {
       });
     }
   }
-
   return [...byNormalized.values()].sort((a, b) => a.fullName.localeCompare(b.fullName));
 }
 
 export function buildDeveloperList(catalogByFilm = new Map()) {
   const byNormalized = new Map();
-
-  for (const recipes of catalogByFilm.values()) {
-    for (const recipe of recipes) {
-      const normalized = recipe.normalizedDeveloper || normalizeDeveloperName(recipe.developer);
-      if (!byNormalized.has(normalized)) {
-        byNormalized.set(normalized, {
-          key: `dev:${normalized}`,
-          normalized,
-          name: recipe.developer,
-          popularRank: POPULAR_DEVELOPER_RANK.get(normalized) ?? Infinity
-        });
-      }
-    }
-  }
-
-  for (const devName of BW_DEVELOPERS) {
-    const normalized = normalizeDeveloperName(devName);
+  const add = (name, normalized = normalizeDeveloperName(name)) => {
     if (!byNormalized.has(normalized)) {
       byNormalized.set(normalized, {
         key: `dev:${normalized}`,
         normalized,
-        name: devName,
+        name,
         popularRank: POPULAR_DEVELOPER_RANK.get(normalized) ?? Infinity
       });
     }
+  };
+  for (const recipes of catalogByFilm.values()) {
+    for (const r of recipes) add(r.developer, r.normalizedDeveloper || normalizeDeveloperName(r.developer));
   }
-
+  for (const devName of BW_DEVELOPERS) add(devName);
   return [...byNormalized.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function getRecipesForFilm(film, catalogByFilm) {
   if (!film || !catalogByFilm) return [];
   const normalized = film.normalized || normalizeFilmName(film.fullName);
-  return (catalogByFilm.get(normalized) || []).map((recipe) => ({
-    ...recipe,
-    filmKey: film.key
-  }));
+  return (catalogByFilm.get(normalized) || []).map((r) => ({ ...r, filmKey: film.key }));
 }
