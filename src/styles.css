@@ -379,21 +379,46 @@ select:hover:not(:disabled), input[type="number"]:hover, .process-panel input[ty
 .vcr-icon { width: 26px; height: 26px; fill: currentColor; }
 
 /* Landscape 3-zone rack console */
-.timer-screen.is-landscape { padding: clamp(10px, 2vw, 24px) clamp(12px, 2.2vw, 24px); gap: 12px; align-content: start; }
-.timer-screen.is-landscape .vfd-stage-console, .timer-screen.is-landscape .timer-console-grid { width: min(100%, 1020px); }
-.timer-screen.is-landscape .timer-console-grid { display: grid; grid-template-columns: clamp(140px, 20vw, 210px) minmax(0, 1fr) clamp(176px, 23vw, 236px); gap: 12px; align-items: stretch; }
-.timer-screen.is-landscape .tank-stage { order: 1; width: 100%; aspect-ratio: auto; min-height: 170px; border-width: 6px; }
-.timer-screen.is-landscape .tank-stage img { width: 62%; }
-.timer-screen.is-landscape .tank-stage.is-pouring img { width: 74%; }
-.timer-screen.is-landscape .timer-center-col { order: 2; display: grid; grid-template-rows: 1fr auto; gap: 10px; min-width: 0; }
-.timer-screen.is-landscape .timer-display { width: 100%; padding: 12px 16px; font-size: clamp(3rem, 8.5vw, 5.4rem); display: grid; place-items: center; }
-.timer-screen.is-landscape .instruction-panel { width: 100%; padding: 10px 14px; }
-.timer-screen.is-landscape .instruction-kicker { font-size: 0.72rem; }
-.timer-screen.is-landscape .instruction-panel h1 { margin: 4px 0 3px; font-size: 1.08rem; color: var(--amber); }
-.timer-screen.is-landscape .instruction-panel p { font-size: 0.82rem; }
-.timer-screen.is-landscape .vcr-deck { order: 3; width: 100%; padding: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 1.35fr 1fr; gap: 8px; }
-.timer-screen.is-landscape .vcr-key { min-height: 52px; }
+.app-shell.is-timer-landscape main { display: flex; flex-direction: column; min-height: 0; }
+.timer-screen.is-landscape {
+  flex: 1 1 auto; width: 100%; min-height: 0;
+  padding: clamp(12px, 2vh, 24px) clamp(14px, 2.2vw, 32px);
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  justify-items: stretch; align-items: stretch;
+  gap: clamp(12px, 1.8vh, 20px);
+}
+.timer-screen.is-landscape .vfd-stage-console,
+.timer-screen.is-landscape .timer-console-grid { width: 100%; }
+.timer-screen.is-landscape .timer-console-grid {
+  display: grid; height: 100%; min-height: clamp(220px, 42vh, 560px);
+  grid-template-columns: clamp(150px, 21vw, 320px) minmax(0, 1fr) clamp(180px, 23vw, 340px);
+  gap: clamp(12px, 1.5vw, 22px); align-items: stretch;
+}
+.timer-screen.is-landscape .tank-stage { order: 1; width: 100%; height: 100%; aspect-ratio: auto; min-height: 0; border-width: clamp(6px, 0.7vw, 10px); }
+.timer-screen.is-landscape .tank-stage img { width: min(72%, 22rem); max-height: 82%; object-fit: contain; }
+.timer-screen.is-landscape .tank-stage.is-pouring img { width: min(82%, 26rem); max-height: 86%; }
+.timer-screen.is-landscape .timer-center-col { order: 2; display: grid; grid-template-rows: minmax(0, 1.6fr) auto; gap: clamp(10px, 1.4vh, 18px); min-width: 0; min-height: 0; }
+.timer-screen.is-landscape .timer-display {
+  width: 100%; height: 100%; padding: clamp(12px, 2vh, 28px) clamp(14px, 2vw, 32px);
+  font-size: clamp(3.6rem, min(10.5vw, 22vh), 12rem);
+  display: grid; place-items: center;
+}
+.timer-screen.is-landscape .instruction-panel {
+  width: 100%; padding: clamp(12px, 1.8vh, 22px) clamp(14px, 2vw, 28px);
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+}
+.timer-screen.is-landscape .instruction-kicker { font-size: clamp(0.76rem, 1vw, 0.95rem); }
+.timer-screen.is-landscape .instruction-panel h1 { margin: 2px 0; font-size: clamp(1.15rem, 1.8vw, 1.85rem); color: var(--amber); }
+.timer-screen.is-landscape .instruction-panel p { font-size: clamp(0.86rem, 1.1vw, 1.05rem); }
+.timer-screen.is-landscape .vcr-deck {
+  order: 3; width: 100%; height: 100%; padding: clamp(8px, 1vw, 14px);
+  grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 1.55fr 1fr;
+  gap: clamp(8px, 1vw, 14px);
+}
+.timer-screen.is-landscape .vcr-key { min-height: 52px; height: 100%; }
+.timer-screen.is-landscape .vcr-icon { width: clamp(24px, 2.8vw, 42px); height: clamp(24px, 2.8vw, 42px); }
 .timer-screen.is-landscape .vcr-key-play { grid-column: 1 / -1; }
+.timer-screen.is-landscape .vcr-key-play .vcr-icon { width: clamp(32px, 3.8vw, 56px); height: clamp(32px, 3.8vw, 56px); }
 
 /* Prompts & Modals */
 .submission-prompt { width: min(100%, 680px); padding: 14px 16px; border: 1px solid #555751; color: var(--paper); background: #11120f; }
@@ -447,13 +472,14 @@ select:hover:not(:disabled), input[type="number"]:hover, .process-panel input[ty
   .app-shell.is-timer-landscape .vcr-switch-thumb { width: 30px; height: 26px; }
   .app-shell.is-timer-landscape .vcr-switch.is-on .vcr-switch-thumb { transform: translateX(54px); }
   .timer-screen.is-landscape { padding: 8px 14px 10px; gap: 8px; }
+  .timer-screen.is-landscape .timer-console-grid { min-height: 0; gap: 8px; }
   .timer-screen.is-landscape .vfd-stage-tab { padding: 4px 5px; font-size: 0.62rem; }
   .timer-screen.is-landscape .vfd-progress-panel { padding: 6px 12px; gap: 4px; }
   .timer-screen.is-landscape .vfd-progress-track { height: 13px; }
   .timer-screen.is-landscape .vfd-pip { top: -3px; height: 17px; }
   .timer-screen.is-landscape .vfd-progress-legend, .timer-screen.is-landscape .instruction-kicker { display: none; }
-  .timer-screen.is-landscape .tank-stage { min-height: 148px; }
-  .timer-screen.is-landscape .timer-display { padding: 8px 12px; font-size: clamp(2.8rem, 8.2vw, 4.6rem); }
+  .timer-screen.is-landscape .tank-stage { min-height: 0; }
+  .timer-screen.is-landscape .timer-display { padding: 8px 12px; font-size: clamp(2.8rem, min(8.2vw, 22vh), 4.8rem); }
   .timer-screen.is-landscape .instruction-panel { padding: 7px 10px; }
   .timer-screen.is-landscape .instruction-panel h1 { margin: 0 0 2px; font-size: 0.96rem; }
   .timer-screen.is-landscape .instruction-panel p { font-size: 0.74rem; }
@@ -469,13 +495,11 @@ select:hover:not(:disabled), input[type="number"]:hover, .process-panel input[ty
     gap: 1.25rem clamp(1.25rem, 2vw, 2.25rem);
   }
   .chain-preview { position: sticky; top: 1rem; }
-  .timer-screen.is-landscape .vfd-stage-console,
-  .timer-screen.is-landscape .timer-console-grid { width: min(94%, 84rem); }
   .timer-screen.is-landscape .timer-console-grid {
-    grid-template-columns: minmax(12rem, 0.85fr) minmax(0, 1.85fr) minmax(14rem, 1fr);
-    gap: 1rem;
+    grid-template-columns: minmax(14rem, 0.9fr) minmax(0, 1.9fr) minmax(15rem, 1fr);
+    gap: 1.1rem;
   }
-  .timer-screen.is-landscape .timer-display { font-size: clamp(3.4rem, 7.5vw, 7rem); }
+  .timer-screen.is-landscape .timer-display { font-size: clamp(4.5rem, min(11vw, 24vh), 14rem); }
 }
 
 @media (min-width: 2300px) {
@@ -500,8 +524,8 @@ select:hover:not(:disabled), input[type="number"]:hover, .process-panel input[ty
   .timer-screen .instruction-panel,
   .timer-screen .submission-prompt { width: min(92%, 56rem); }
   .timer-screen.is-landscape .vfd-stage-console,
-  .timer-screen.is-landscape .timer-console-grid { width: min(92%, 104rem); }
-  .timer-screen.is-landscape .tank-stage { min-height: 15rem; }
+  .timer-screen.is-landscape .timer-console-grid { width: 100%; }
+  .timer-screen.is-landscape .tank-stage { min-height: 0; }
 }
 
 @media (min-width: 3500px) {
