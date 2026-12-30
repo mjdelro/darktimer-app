@@ -178,12 +178,11 @@ export default function SearchCombobox(props) {
             setActiveIndex(0);
             if (!val.trim()) props.onClear?.();
           }}
-          onFocus={(e) => {
+          onFocus={() => {
             if (props.disabled) return;
             setShowAll(false);
             setIsOpen(true);
             setActiveIndex(0);
-            if (e.currentTarget.value) e.currentTarget.select();
           }}
           onKeyDown={handleKeyDown}
         />
@@ -254,7 +253,7 @@ export default function SearchCombobox(props) {
                     ? `Showing ${MAX_VISIBLE} of ${filtered().length}. Keep typing to narrow the list.`
                     : `Showing ${MAX_VISIBLE} common options. Type to search all ${filtered().length}.`}
                 </span>
-                <button type="button" class="combobox-show-all" tabIndex="-1" onMouseDown={(e) => e.preventDefault()} onClick={() => setShowAll(true)}>
+                <button type="button" class="combobox-show-all" onMouseDown={(e) => e.preventDefault()} onClick={() => setShowAll(true)}>
                   Show all
                 </button>
               </li>

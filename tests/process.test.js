@@ -6,6 +6,7 @@ import {
   calculateMix,
   dilutionMixFor,
   FIXER_OPTIONS,
+  formatMixVolumes,
   formatTime,
   HYPO_CLEAR_OPTIONS,
   STOP_BATH_OPTIONS,
@@ -17,6 +18,8 @@ import { buildRecipeIssueUrl, parseTempToC, parseTimeToSeconds, validateRecipeSu
 
 assert.equal(formatTime(90), "01:30");
 assert.equal(formatTime(0), "00:00");
+assert.equal(formatTime(59.9), "00:59");
+assert.equal(formatTime(0.1), "00:00");
 assert.equal(temperatureFromCelsius(20, "fahrenheit"), 68);
 assert.equal(temperatureFromCelsius(20, "celsius"), 20);
 assert.equal(temperatureToCelsius(68, "fahrenheit"), 20);
@@ -25,6 +28,18 @@ assert.equal(temperatureFromCelsius("not-a-temperature", "fahrenheit"), null);
 
 const mix = calculateMix(500, 1, 50);
 assert.ok(Math.abs(mix.developerVolume - 9.8039) < 0.01);
+assert.deepEqual(formatMixVolumes(300, 1, 15), { developerText: "18.8", waterText: "281.2" });
+assert.deepEqual(formatMixVolumes(250, 1, 50), { developerText: "4.9", waterText: "245.1" });
+assert.deepEqual(dilutionMixFor({ developer: "Kodak HC-110", dilution: "E" }), {
+  developerParts: 1,
+  waterParts: 47,
+  displayRatio: "1+47"
+});
+assert.deepEqual(dilutionMixFor({ developer: "Kodak HC-110", dilution: "H" }), {
+  developerParts: 1,
+  waterParts: 63,
+  displayRatio: "1+63"
+});
 assert.deepEqual(dilutionMixFor({ developer: "Rodinal", dilution: "1+50" }), {
   developerParts: 1,
   waterParts: 50,

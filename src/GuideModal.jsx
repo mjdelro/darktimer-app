@@ -37,13 +37,19 @@ export default function GuideModal(props) {
   createEffect(() => {
     if (!props.activeHint) return;
     const prevFocus = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e) => {
       if (e.key === "Escape") { e.preventDefault(); props.onClose(); return; }
       trapDialogFocus(e, hintDialog);
     };
     document.addEventListener("keydown", onKey);
     queueMicrotask(() => hintCloseButton?.focus());
-    onCleanup(() => { document.removeEventListener("keydown", onKey); prevFocus?.focus?.(); });
+    onCleanup(() => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKey);
+      prevFocus?.focus?.();
+    });
   });
 
   return (

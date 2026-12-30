@@ -1,8 +1,7 @@
 import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import { trapDialogFocus } from "./dialog.js";
+import { FORMAT_NAMES } from "./process.js";
 import { AGITATION_SUBMISSION_OPTIONS, buildRecipeIssueUrl, validateRecipeSubmission } from "./submission.js";
-
-const FORMAT_NAMES = { any: "Any format", "135": "35mm", "120": "120", sheet: "Sheet" };
 
 function localDateValue(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -20,8 +19,16 @@ export default function SubmitModal(props) {
   createEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); props.onClose(); return; }
+      trapDialogFocus(e, submitDialog);
+    };
+    document.addEventListener("keydown", onKey);
     queueMicrotask(() => submitDialog?.querySelector("#subAttribution")?.focus());
-    onCleanup(() => { document.body.style.overflow = prevOverflow; });
+    onCleanup(() => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKey);
+    });
   });
 
   function handleSubmit(e) {
@@ -61,10 +68,6 @@ export default function SubmitModal(props) {
         aria-labelledby="submit-recipe-title"
         aria-describedby="submit-recipe-description"
         tabIndex="-1"
-        onKeyDown={(e) => {
-          if (e.key === "Escape") { e.preventDefault(); props.onClose(); return; }
-          trapDialogFocus(e, submitDialog);
-        }}
       >
         <div class="crt-dialog-header">
           <h2 class="crt-dialog-title" id="submit-recipe-title">Submit custom recipe</h2>
@@ -87,11 +90,11 @@ export default function SubmitModal(props) {
           <div class="submit-grid">
             <div class="sub-field">
               <label for="subAttribution">Contributor credit *</label>
-              <input id="subAttribution" type="text" required placeholder="Name, handle, or Anonymous" value={attribution()} onInput={(e) => setAttribution(e.currentTarget.value)} />
+              <input id="subAttribution" type="text" required placeholder="Name, handle, or Anonymous" aria-invalid={submitError() ? "true" : undefined} aria-describedby={submitError() ? "submit-recipe-error" : undefined} value={attribution()} onInput={(e) => setAttribution(e.currentTarget.value)} />
             </div>
             <div class="sub-field">
               <label for="subUrl">Supporting URL (optional)</label>
-              <input id="subUrl" type="url" placeholder="https://..." value={sourceUrl()} onInput={(e) => setSourceUrl(e.currentTarget.value)} />
+              <input id="subUrl" type="url" placeholder="https://..." aria-invalid={submitError() ? "true" : undefined} aria-describedby={submitError() ? "submit-recipe-error" : undefined} value={sourceUrl()} onInput={(e) => setSourceUrl(e.currentTarget.value)} />
             </div>
             <div class="sub-field sub-field-full">
               <label for="subNotes">Process notes or limits (optional)</label>
@@ -100,7 +103,7 @@ export default function SubmitModal(props) {
           </div>
 
           <label class="submit-cert">
-            <input type="checkbox" checked={certified()} onChange={(e) => setCertified(e.currentTarget.checked)} required />
+            <input type="checkbox" checked={certified()} aria-invalid={submitError() ? "true" : undefined} aria-describedby={submitError() ? "submit-recipe-error" : undefined} onChange={(e) => setCertified(e.currentTarget.checked)} required />
             <span>
               This recipe comes from my own testing or I have written permission, was not copied from a third-party database, and is submitted under{" "}
               <a href="https://github.com/mjdelro/darktimer-app/blob/main/LICENSE" target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Apache-2.0</a>.

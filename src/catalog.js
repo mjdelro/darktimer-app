@@ -81,11 +81,15 @@ export async function loadCustomCatalog() {
       byFilm.set(normalizedFilm, []);
       filmEntries.push({ normalized: normalizedFilm, key: `film:${normalizedFilm}`, fullName: recipe.film, hasVerifiedRecipes: true });
     }
+    const tempC = Number(recipe.temperatureC);
+    if (!Number.isFinite(tempC) || tempC <= 0) {
+      throw new Error(`Recipe ${index + 1} has an invalid temperatureC value`);
+    }
     byFilm.get(normalizedFilm).push({
       ...recipe,
       id: `verified-${index}`,
       normalizedDeveloper: normalizeDeveloperName(recipe.developer),
-      temperatureC: Number(recipe.temperatureC) || 20,
+      temperatureC: tempC,
       ei: Number.isFinite(Number(recipe.ei)) ? Number(recipe.ei) : null,
       format: recipe.format || "any",
       sourceTitle: source.title,

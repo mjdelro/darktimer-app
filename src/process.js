@@ -91,22 +91,33 @@ export const WASH_OPTIONS = [
   { id: "custom", label: "Custom Wash + Photo-Flo (set times)", washSeconds: 600, photoFloSeconds: 30, note: "Use the wash method and wetting-agent instructions for your materials." }
 ];
 
+export const FORMAT_NAMES = { any: "Any format", "135": "35mm", "120": "120", sheet: "Sheet" };
+
 export const NAMED_DILUTION_MIXES = {
   "HC-110|A": { developerParts: 1, waterParts: 15, displayRatio: "1+15" },
   "HC-110|B": { developerParts: 1, waterParts: 31, displayRatio: "1+31" },
   "HC-110|E": { developerParts: 1, waterParts: 47, displayRatio: "1+47" },
   "HC-110|H": { developerParts: 1, waterParts: 63, displayRatio: "1+63" },
   "Kodak HC-110|A": { developerParts: 1, waterParts: 15, displayRatio: "1+15" },
-  "Kodak HC-110|B": { developerParts: 1, waterParts: 31, displayRatio: "1+31" }
+  "Kodak HC-110|B": { developerParts: 1, waterParts: 31, displayRatio: "1+31" },
+  "Kodak HC-110|E": { developerParts: 1, waterParts: 47, displayRatio: "1+47" },
+  "Kodak HC-110|H": { developerParts: 1, waterParts: 63, displayRatio: "1+63" }
 };
 
 export function formatTime(totalSeconds) {
-  const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.ceil(totalSeconds)) : 0;
+  const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
   return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
 }
 
 export const formatVolume = (volume) =>
   Math.abs(volume - Math.round(volume)) < 0.05 ? String(Math.round(volume)) : volume.toFixed(1);
+
+export function formatMixVolumes(capacity, developerParts, waterParts) {
+  const { developerVolume } = calculateMix(capacity, developerParts, waterParts);
+  const devRounded = Number(formatVolume(developerVolume));
+  const waterRounded = Math.max(0, Number(capacity) - devRounded);
+  return { developerText: formatVolume(devRounded), waterText: formatVolume(waterRounded) };
+}
 
 export function temperatureFromCelsius(value, unit) {
   const c = Number(value);

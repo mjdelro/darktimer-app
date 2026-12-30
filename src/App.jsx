@@ -1,8 +1,8 @@
 import { createEffect, createMemo, createSignal, For, lazy, onCleanup, onMount, Show, Suspense } from "solid-js";
-import { buildDeveloperList, buildFilmList, getRecipesForFilm, loadCustomCatalog } from "./catalog.js";
+import { buildDeveloperList, buildFilmList, getRecipesForFilm, loadCustomCatalog, normalizeDeveloperName } from "./catalog.js";
 import {
-  AGITATION_PRESETS, agitationMarkersFor, buildProcessSteps, calculateMix, dilutionMixFor,
-  FIXER_OPTIONS, formatTime, formatVolume, HYPO_CLEAR_OPTIONS, instructionFor,
+  AGITATION_PRESETS, agitationMarkersFor, buildProcessSteps, dilutionMixFor,
+  FIXER_OPTIONS, FORMAT_NAMES, formatMixVolumes, formatTime, formatVolume, HYPO_CLEAR_OPTIONS, instructionFor,
   STOP_BATH_OPTIONS, temperatureFromCelsius, temperatureToCelsius, WASH_OPTIONS
 } from "./process.js";
 import { playDing, playStepComplete, playTick, unlockAudio } from "./audio.js";
@@ -12,18 +12,19 @@ import { version as APP_VERSION } from "../package.json";
 const GuideModal = lazy(() => import("./GuideModal.jsx"));
 const SubmitModal = lazy(() => import("./SubmitModal.jsx"));
 
-const FORMAT_NAMES = { any: "Any format", "135": "35mm", "120": "120", sheet: "Sheet" };
 const CUSTOM_FILM_KEY = "__custom_film__";
 const CUSTOM_DEVELOPER_KEY = "__custom_developer__";
 const CUSTOM_RECIPE_ID = "custom-recipe";
+const DEFAULT_TITLE = "darkTimer: Black-and-White Film Development Timer";
 
 const DEVELOPER_REFS = {
-  "Kodak HC-110": { url: "https://business.kodakmoments.com/sites/default/files/wysiwyg/pro/chemistry/j24.pdf", label: "Reference: Kodak HC-110 datasheet (J-24)" },
-  "HC-110": { url: "https://business.kodakmoments.com/sites/default/files/wysiwyg/pro/chemistry/j24.pdf", label: "Reference: Kodak HC-110 datasheet (J-24)" },
-  "Kodak D-76": { url: "https://business.kodakmoments.com/sites/default/files/wysiwyg/pro/chemistry/j78.pdf", label: "Reference: Kodak D-76 datasheet (J-78)" },
-  "Kodak XTOL": { url: "https://business.kodakmoments.com/sites/default/files/wysiwyg/pro/chemistry/j109.pdf", label: "Reference: Kodak XTOL datasheet (J-109)" },
-  "Rodinal": { url: "https://www.adox.de/adox-chemie/adox-filmentwickler/rodinal-adonal/", label: "Reference: ADOX Rodinal / Adonal guide" }
+  "hc 110": { url: "https://business.kodakmoments.com/sites/default/files/wysiwyg/pro/chemistry/j24.pdf", label: "Reference: Kodak HC-110 datasheet (J-24)" },
+  "d 76": { url: "https://business.kodakmoments.com/sites/default/files/wysiwyg/pro/chemistry/j78.pdf", label: "Reference: Kodak D-76 datasheet (J-78)" },
+  "xtol": { url: "https://business.kodakmoments.com/sites/default/files/wysiwyg/pro/chemistry/j109.pdf", label: "Reference: Kodak XTOL datasheet (J-109)" },
+  "rodinal": { url: "https://www.adox.de/adox-chemie/adox-filmentwickler/rodinal-adonal/", label: "Reference: ADOX Rodinal / Adonal guide" }
 };
+
+const nowMs = () => (typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now());
 
 const CONFIDENCE_LABELS = {
   "manufacturer-published": "Manufacturer-published time",
@@ -150,6 +151,7 @@ export default function App() {
   const [customEi, setCustomEi] = createSignal("400");
   const [customFormat, setCustomFormat] = createSignal("135");
   const [customTemperatureC, setCustomTemperatureC] = createSignal("20");
+  const [customTempInput, setCustomTempInput] = createSignal("68");
   const [tankCapacity, setTankCapacity] = createSignal("500");
   const [devAgitation, setDevAgitation] = createSignal("standard");
   const [devMinutes, setDevMinutes] = createSignal(8);
@@ -169,6 +171,7 @@ export default function App() {
   const [waitingForPour, setWaitingForPour] = createSignal(false);
   const [isPaused, setIsPaused] = createSignal(false);
   const [elapsedSeconds, setElapsedSeconds] = createSignal(0);
+  const [skippedCount, setSkippedCount] = createSignal(0);
 
   let submitReturnTarget, timerHeadingRef, completeHeadingRef, startButtonRef;
   let startedAt = 0, pausedAt = 0, pausedTotal = 0;
@@ -364,17 +367,25 @@ export default function App() {
 
   const resolvedFilmName = createMemo(() => isCustomFilm() ? customFilmName().trim() : (selectedFilm()?.fullName || ""));
   const resolvedDevName = createMemo(() => isCustomDev() ? customDeveloperName().trim() : (selectedDev()?.name || ""));
-  const totalDevSeconds = createMemo(() => Math.max(1, clampInt(devMinutes(), 0, 120) * 60 + clampInt(devSeconds(), 0, 59)));
+  const rawDevSeconds = createMemo(() => clampInt(devMinutes(), 0, 120) * 60 + clampInt(devSeconds(), 0, 59));
+  const totalDevSeconds = createMemo(() => Math.max(1, rawDevSeconds()));
 
-  const customTempValue = createMemo(() => {
-    if (customTemperatureC() === "") return "";
-    const v = temperatureFromCelsius(customTemperatureC(), tempUnit());
-    return v === null ? "" : formatVolume(v);
+  let lastTempUnit = tempUnit();
+  createEffect(() => {
+    const unit = tempUnit();
+    if (unit === lastTempUnit) return;
+    lastTempUnit = unit;
+    const tc = customTemperatureC();
+    if (tc === "") { setCustomTempInput(""); return; }
+    const v = temperatureFromCelsius(tc, unit);
+    setCustomTempInput(v === null ? "" : formatVolume(v));
   });
 
   const tempLimits = createMemo(() => tempUnit() === "fahrenheit"
-    ? { min: "32.1", max: "122", msg: "Enter a temperature above 32°F and no more than 122°F." }
+    ? { min: "32.2", max: "122", msg: "Enter a temperature above 32.1°F and no more than 122°F." }
     : { min: "0.1", max: "50", msg: "Enter a temperature above 0°C and no more than 50°C." });
+
+  const devTimeError = createMemo(() => rawDevSeconds() <= 0 ? "Set a developer time greater than zero." : "");
 
   const customRecipeError = createMemo(() => {
     if (!isCustomRecipe()) return "";
@@ -415,11 +426,11 @@ export default function App() {
     const cap = Number(tankCapacity());
     const mix = dilutionMixFor(rec);
     if (!rec || !cap || !mix) return null;
-    const reference = rec.isCustom ? null : (rec.sourceUrl ? { url: rec.sourceUrl, label: rec.sourceTitle ? `Reference: ${rec.sourceTitle}` : "Recipe reference" } : DEVELOPER_REFS[rec.developer] || null);
-    const { developerVolume, waterVolume } = mix.stock ? { developerVolume: 0, waterVolume: 0 } : calculateMix(cap, mix.developerParts, mix.waterParts);
+    const reference = rec.isCustom ? null : (rec.sourceUrl ? { url: rec.sourceUrl, label: rec.sourceTitle ? `Reference: ${rec.sourceTitle}` : "Recipe reference" } : DEVELOPER_REFS[normalizeDeveloperName(rec.developer)] || null);
+    const { developerText, waterText } = mix.stock ? { developerText: "0", waterText: "0" } : formatMixVolumes(cap, mix.developerParts, mix.waterParts);
     return {
       label: `Mix for ${cap} mL`,
-      formula: mix.stock ? `${cap} mL stock developer (no water)` : `${formatVolume(developerVolume)} mL developer + ${formatVolume(waterVolume)} mL water`,
+      formula: mix.stock ? `${cap} mL stock developer (no water)` : `${developerText} mL developer + ${waterText} mL water`,
       note: mix.stock ? "Use working-strength stock solution." : `${mix.displayRatio || rec.dilution} working solution`,
       source: rec.sourceTitle ? `Source: ${rec.sourceTitle}` : "",
       metadata: `${rec.isCustom ? "Custom recipe" : (CONFIDENCE_LABELS[rec.confidence] || "Source status unknown")} · ${AGITATION_PRESETS[rec.agitation]?.label || "Agitation not specified"}`,
@@ -455,10 +466,22 @@ export default function App() {
     return "";
   });
 
-  const canStart = createMemo(() => Boolean(effectiveRecipe() && Number(tankCapacity()) > 0 && !customRecipeError() && !customTimeError()));
+  const canStart = createMemo(() => Boolean(effectiveRecipe() && Number(tankCapacity()) > 0 && !customRecipeError() && !devTimeError() && !customTimeError()));
   const currentStep = createMemo(() => activeSteps()[stepIndex()] || null);
   const nextStep = createMemo(() => activeSteps()[stepIndex() + 1] || null);
   const remainingSeconds = createMemo(() => currentStep() ? Math.max(0, currentStep().seconds - elapsedSeconds()) : 0);
+  const hasPhotoFlo = createMemo(() => activeSteps().some((s) => s.id === "photo-flo"));
+
+  createEffect(() => {
+    if (typeof document === "undefined") return;
+    if (screen() === "timer" && currentStep()) {
+      document.title = `${formatTime(remainingSeconds())} · ${currentStep().name} | darkTimer`;
+    } else if (screen() === "complete") {
+      document.title = `Complete | darkTimer`;
+    } else {
+      document.title = DEFAULT_TITLE;
+    }
+  });
   const stepProgressPct = createMemo(() => {
     const s = currentStep();
     return s && s.seconds > 0 ? Math.min(100, (elapsedSeconds() / s.seconds) * 100) : 0;
@@ -490,7 +513,7 @@ export default function App() {
       queueMicrotask(() => timerHeadingRef?.focus());
     } else {
       setScreen("complete");
-      announce("Development process finished.");
+      announce(`${prefix}Development process finished.`);
       queueMicrotask(() => completeHeadingRef?.focus());
     }
   }
@@ -500,7 +523,7 @@ export default function App() {
     timerId = window.setInterval(() => {
       const step = currentStep();
       if (!step) return;
-      const elapsed = Math.max(0, Math.floor((Date.now() - startedAt - pausedTotal) / 1000));
+      const elapsed = Math.max(0, Math.floor((nowMs() - startedAt - pausedTotal) / 1000));
       if (elapsed === lastRenderedElapsed) return;
       lastRenderedElapsed = elapsed;
       setElapsedSeconds(elapsed);
@@ -534,7 +557,7 @@ export default function App() {
     setWaitingForPour(false);
     setIsPaused(false);
     setElapsedSeconds(0);
-    startedAt = Date.now();
+    startedAt = nowMs();
     pausedTotal = 0;
     lastTickBoundary = 0;
     lastRenderedElapsed = 0;
@@ -552,6 +575,7 @@ export default function App() {
     if (soundEnabled()) unlockAudio();
     setActiveSteps(plannedSteps());
     setStepIndex(0);
+    setSkippedCount(0);
     setScreen("timer");
     window.scrollTo(0, 0);
     runCurrentStepClock();
@@ -561,12 +585,12 @@ export default function App() {
   function togglePause() {
     if (waitingForPour()) return;
     if (isPaused()) {
-      pausedTotal += Date.now() - pausedAt;
+      pausedTotal += nowMs() - pausedAt;
       setIsPaused(false);
       startTicker();
       announce("Process resumed.");
     } else {
-      pausedAt = Date.now();
+      pausedAt = nowMs();
       setIsPaused(true);
       stopTicker();
       announce("Process paused.");
@@ -676,6 +700,7 @@ export default function App() {
               </div>
 
               <form class="process-panel" classList={{ "is-under-construction": processType() === "c41" }} onSubmit={startProcess}>
+                <div class="process-panel-fields" inert={processType() === "c41" || undefined}>
                 {/* 01 Presoak */}
                 <fieldset class="stage-card">
                   <legend class="sr-only">Stage 01: Presoak</legend>
@@ -818,9 +843,11 @@ export default function App() {
                       <div class="sub-field sub-field-full">
                         <label for="customTemperature">Developer temperature ({tempUnit() === "fahrenheit" ? "°F" : "°C"}) *</label>
                         <input
-                          id="customTemperature" type="number" min={tempLimits().min} max={tempLimits().max} step="0.1" required value={customTempValue()}
+                          id="customTemperature" type="number" min={tempLimits().min} max={tempLimits().max} step="0.1" required value={customTempInput()}
                           onInput={(e) => {
-                            const c = e.currentTarget.value === "" ? null : temperatureToCelsius(e.currentTarget.value, tempUnit());
+                            const raw = e.currentTarget.value;
+                            setCustomTempInput(raw);
+                            const c = raw === "" ? null : temperatureToCelsius(raw, tempUnit());
                             setCustomTemperatureC(c === null ? "" : String(c));
                           }}
                         />
@@ -835,8 +862,8 @@ export default function App() {
                     </div>
 
                     <Show when={effectiveRecipe()}>
-                      <div class="sub-field sub-field-full">
-                        <label>{isCustomRecipe() ? "Custom developer time" : "Developer time"} (mm : ss)</label>
+                      <div class="sub-field sub-field-full" role="group" aria-labelledby="devTimeLabel">
+                        <span id="devTimeLabel" class="sub-field-label">{isCustomRecipe() ? "Custom developer time" : "Developer time"} (mm : ss)</span>
                         <div class="inline-time">
                           <input type="number" min="0" max="120" value={devMinutes()} onInput={(e) => setDevMinutes(clampInt(e.currentTarget.value, 0, 120))} aria-label="Developer minutes" />
                           <span>:</span>
@@ -844,6 +871,7 @@ export default function App() {
                         </div>
                       </div>
                     </Show>
+                    <Show when={devTimeError()}><p class="custom-time-error sub-field-full" role="alert">{devTimeError()}</p></Show>
                     <Show when={customRecipeError()}><p class="custom-time-error sub-field-full" role="alert">{customRecipeError()}</p></Show>
                   </div>
 
@@ -900,6 +928,7 @@ export default function App() {
                 <button ref={startButtonRef} class="primary-button" type="submit" disabled={!canStart() || processType() === "c41"}>
                   Start Development Timer
                 </button>
+                </div>
                 <Show when={processType() === "c41"}>
                   <div class="c41-tape-overlay" role="status" aria-live="polite">
                     <div class="c41-tape-strip"><span>UNDER CONSTRUCTION &nbsp;·&nbsp; UNDER CONSTRUCTION &nbsp;·&nbsp; UNDER CONSTRUCTION</span></div>
@@ -936,7 +965,12 @@ export default function App() {
                     </div>
                   </div>
                   <div class="vfd-progress-legend">
-                    <span><span class="vfd-pip-swatch" aria-hidden="true" /> Agitate point</span>
+                    <span>
+                      <span class="vfd-pip-swatch" aria-hidden="true" /> Agitate point
+                      <Show when={agitationMarkers().length > 0}>
+                        <span class="sr-only"> ({agitationMarkers().map((m) => formatTime(m.atSeconds)).join(", ")})</span>
+                      </Show>
+                    </span>
                     <span>{Math.round(stepProgressPct())}%</span>
                   </div>
                 </div>
@@ -966,7 +1000,7 @@ export default function App() {
                   >
                     <Icon name={waitingForPour() || isPaused() ? "play" : "pause"} />
                   </button>
-                  <button class="vcr-key" type="button" aria-label="Skip to next step" title="Next step" onClick={() => { if (soundEnabled()) unlockAudio(); advanceStep(`Skipped to ${nextStep()?.name || "complete"}. `); }}>
+                  <button class="vcr-key" type="button" aria-label="Skip to next step" title="Next step" onClick={() => { if (soundEnabled()) unlockAudio(); setSkippedCount((c) => c + 1); advanceStep(`Skipped to ${nextStep()?.name || "complete"}. `); }}>
                     <Icon name="skip" />
                   </button>
                   <button
@@ -990,9 +1024,13 @@ export default function App() {
               <div class="timer-display">00:00</div>
               <div class="tank-stage is-pouring"><img src="./assets/images/canister-vfd-pour.svg" alt="Pouring developing tank" width="720" height="720" /></div>
               <div class="instruction-panel">
-                <p class="instruction-kicker">All {activeSteps().length} steps complete</p>
+                <p class="instruction-kicker">
+                  {skippedCount() > 0
+                    ? `Finished (${skippedCount()} ${skippedCount() === 1 ? "step" : "steps"} skipped)`
+                    : `All ${activeSteps().length} steps complete`}
+                </p>
                 <h1 ref={completeHeadingRef} tabIndex="-1">Development process finished.</h1>
-                <p>Remove your film from the Photo-Flo bath and hang to dry in a dust-free spot.</p>
+                <p>{hasPhotoFlo() ? "Remove your film from the Photo-Flo bath and hang to dry in a dust-free spot." : "Remove your film from the wash and hang to dry in a dust-free spot."}</p>
               </div>
               <Show when={isCustomRecipe()}>
                 <div class="submission-prompt">
@@ -1042,7 +1080,7 @@ export default function App() {
         <Show when={showSubmitModal() && effectiveRecipe()}>
           <SubmitModal
             recipe={effectiveRecipe()} timeDisplay={formatTime(totalDevSeconds())}
-            tempDisplay={customTempValue()} tempUnit={tempUnit()}
+            tempDisplay={customTempInput()} tempUnit={tempUnit()}
             onClose={() => { setShowSubmitModal(false); queueMicrotask(() => submitReturnTarget?.focus()); }}
           />
         </Show>
